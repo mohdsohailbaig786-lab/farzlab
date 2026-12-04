@@ -39,7 +39,7 @@ Both baselines are editable. Both parameters must differ from their baselines (s
 
 Combined JSON schema farzlab.witness.v2 includes both changes, units, bounds, metric, counts, baseline and six steps. Replay recomputes the deterministic search and checks the entire witness, including metadata. This is still same-solver consistency, not an independent physics proof. Both SVG panels show the same final physical load system, with weight omission and resultant placement distinguished. Text and JSON exports use the existing controls. Old four equations, ranges and search behavior are unchanged.
 
-Offline cache is **farzlab-v0.3.0** and activation deletes old FarzLab caches. No external assets or new dependencies.
+Offline cache is **farzlab-v0.3.1** and activation deletes old FarzLab caches. No external assets or new dependencies.
 
 ## Tests and local use
 Open [tests.html](https://mohdsohailbaig786-lab.github.io/farzlab/tests.html) in a browser: expected **82 passed; 0 failed**. Tests include known analytic cases, threshold crossing, nearest-grid checks, equilibrium across all 201 grid points per model, JSON replay, corruption rejection, invalid inputs and no-result behavior. No build or package install needed: clone/download the repo and open index.html; service-worker offline navigation needs HTTPS (GitHub Pages) or a local HTTP server, not file://. The already-open page calculates entirely locally either way.
