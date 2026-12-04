@@ -2,7 +2,7 @@
 let passed=0,failed=0;const out=document.getElementById('out');function test(name,fn){try{if(!fn())throw Error('assertion false');passed++;out.textContent+='PASS '+name+'\n';}catch(e){failed++;out.textContent+='FAIL '+name+': '+e.message+'\n';}}const near=(a,b)=>Math.abs(a-b)<1e-8;const F=FarzLab;
 test('Beam analytical 100 kg: right reaction 588.6 N',()=>near(F.solve('beam',{length:4,loadMass:40,loadX:1,beamMass:100}).c,588.6));
 test('Triangle q=300: right reaction 450 N, shortcut 350 N',()=>{const s=F.solve('triangle',{length:4,pointLoad:100,intensity:300});return near(s.c,450)&&near(s.a,350);});
-test('Incline mu=.4: pull 154.03097 N',()=>near(F.solve('friction',{mass:20,angle:25,mu:.4}).c,20*9.81*(Math.sin(25*Math.PI/180)+.4*Math.cos(25*Math.PI/180))));
+test('Incline mu=.4: pull 154.044738 N',()=>near(F.solve('friction',{mass:20,angle:25,mu:.4}).c,154.04473808016152));
 test('Cable 30 degrees: exact 200 N, shortcut 600/pi N',()=>{const s=F.solve('angle',{weight:200,angle:30});return near(s.c,200)&&near(s.a,600/Math.PI);});
 for(const [id,m] of Object.entries(F.models)){
 test(id+': default search finds threshold and replays',()=>{const w=F.search(id);return w&&w.relativeError>=.2-1e-12&&F.verify(JSON.parse(JSON.stringify(w)));});
