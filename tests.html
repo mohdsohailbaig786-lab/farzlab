@@ -1,1 +1,18 @@
-
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FarzLab tests</title><style>body{background:#0d1420;color:#e5edf8;font:16px system-ui;max-width:850px;margin:30px auto;padding:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#69e2c2}</style><h1>FarzLab · solver tests</h1><p>No framework. Independent hand-calculated values, equilibrium, replay, grid minimality and rejection checks.</p><button onclick="location.reload()">Run again</button> <a href="index.html">Back to compiler</a><pre id="out" role="status"></pre><script src="engine.js"></script><script>
+let passed=0,failed=0;const out=document.getElementById('out');function test(name,fn){try{if(!fn())throw Error('assertion false');passed++;out.textContent+='PASS '+name+'\n';}catch(e){failed++;out.textContent+='FAIL '+name+': '+e.message+'\n';}}const near=(a,b)=>Math.abs(a-b)<1e-8;const F=FarzLab;
+test('Beam analytical 100 kg: right reaction 588.6 N',()=>near(F.solve('beam',{length:4,loadMass:40,loadX:1,beamMass:100}).c,588.6));
+test('Triangle q=300: right reaction 450 N, shortcut 350 N',()=>{const s=F.solve('triangle',{length:4,pointLoad:100,intensity:300});return near(s.c,450)&&near(s.a,350);});
+test('Incline mu=.4: pull 154.03097 N',()=>near(F.solve('friction',{mass:20,angle:25,mu:.4}).c,20*9.81*(Math.sin(25*Math.PI/180)+.4*Math.cos(25*Math.PI/180))));
+test('Cable 30 degrees: exact 200 N, shortcut 600/pi N',()=>{const s=F.solve('angle',{weight:200,angle:30});return near(s.c,200)&&near(s.a,600/Math.PI);});
+for(const [id,m] of Object.entries(F.models)){
+test(id+': default search finds threshold and replays',()=>{const w=F.search(id);return w&&w.relativeError>=.2-1e-12&&F.verify(JSON.parse(JSON.stringify(w)));});
+test(id+': no closer tested grid candidate crosses threshold',()=>{const w=F.search(id);for(let i=0;i<=200;i++){const v=m.min+(m.max-m.min)*i/200;if(Math.abs(v-m.base)<Math.abs(w.parameters[m.parameter]-m.base)-1e-10){const s=F.solve(id,{...m.fixed,[m.parameter]:v});if(F.error(s.a,s.c)>=.2)return false;}}return true;});
+test(id+': equilibrium across full range',()=>{for(let i=0;i<=200;i++){const s=F.solve(id,{...m.fixed,[m.parameter]:m.min+(m.max-m.min)*i/200});if(!Number.isFinite(s.c)||Math.abs(s.residual)>1e-8)return false;}return true;});
+test(id+': corrupted output rejected',()=>{const w=F.search(id);w.correct+=1;return !F.verify(w);});
+test(id+': out-of-range and NaN rejected',()=>{let count=0;for(const v of [NaN,m.max+1])try{F.solve(id,{...m.fixed,[m.parameter]:v});}catch(e){count++;}return count===2;});
+}
+test('Unreachable threshold returns null',()=>F.search('triangle',{threshold:.9})===null);
+test('Invalid threshold rejected',()=>{try{F.search('beam',{threshold:0});return false;}catch(e){return true;}});
+test('Nonzero baseline uses nearest normalized change',()=>{const w=F.search('beam',{baseline:80});return w.search.distance===0;});
+out.textContent+='\n'+passed+' passed; '+failed+' failed';document.title=failed?'FAIL FarzLab tests':'PASS FarzLab tests';window.testResult={passed,failed};
+</script></html>
