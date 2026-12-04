@@ -1,11 +1,11 @@
-# FarzLab — kernel v0.2
+# FarzLab — kernel v0.3
 
 A tiny, offline-capable mechanics assumption-counterexample compiler. Pick a shortcut, search a bounded physical parameter range, then inspect paired free-body SVG schematics and a replayable numerical witness. English labels with short Roman Urdu hints. Educational models, NOT a design or safety checker.
 
 **Live:** https://mohdsohailbaig786-lab.github.io/farzlab/
 
 ## Novelty claim (scope, not a priority claim)
-FarzLab focuses on bounded minimum-change assumption testing and inspectable calculation witnesses, rather than a physics animation or AI tutoring. A deterministic solver looks for the nearest tested change to a baseline where a named shortcut exceeds an error threshold. Each result exposes both answers, the parameter delta, equilibrium calculations and exportable evidence. This kernel supports six single-assumption families and one explicitly coupled two-assumption beam family; it makes no claim to invent statics, formal verification, or establish global novelty over research or prior art such as PhET or error-based teaching.
+FarzLab focuses on bounded minimum-change assumption testing and inspectable calculation witnesses, rather than a physics animation or AI tutoring. A deterministic solver looks for the nearest tested change to a baseline where a named shortcut exceeds an error threshold. Each result exposes both answers, the parameter delta, equilibrium calculations and exportable evidence. This kernel supports ten single-assumption families and one explicitly coupled two-assumption beam family; it makes no claim to invent statics, formal verification, or establish global novelty over research or prior art such as PhET or error-based teaching.
 
 ## Use
 Open the live page; select a shortcut, optionally change the baseline and error threshold, and click **Find nearest counterexample**. Reveal each calculation or show all steps. Download full-precision JSON or a readable text witness. The paired diagrams compare the same final physical situation with and without the shortcut. They are schematics, not scaled geometry. A no-result message means no match on this grid, NOT proof of safety. Refresh once online to install the offline cache; after the cache-ready message the page and tests work without network. No fonts, analytics, APIs or libraries are fetched.
@@ -39,15 +39,35 @@ Both baselines are editable. Both parameters must differ from their baselines (s
 
 Combined JSON schema farzlab.witness.v2 includes both changes, units, bounds, metric, counts, baseline and six steps. Replay recomputes the deterministic search and checks the entire witness, including metadata. This is still same-solver consistency, not an independent physics proof. Both SVG panels show the same final physical load system, with weight omission and resultant placement distinguished. Text and JSON exports use the existing controls. Old four equations, ranges and search behavior are unchanged.
 
-Offline cache is **farzlab-v0.2.1** and activation deletes old FarzLab caches. No external assets or new dependencies.
+Offline cache is **farzlab-v0.3.0** and activation deletes old FarzLab caches. No external assets or new dependencies.
 
 ## Tests and local use
-Open [tests.html](https://mohdsohailbaig786-lab.github.io/farzlab/tests.html) in a browser: expected **47 passed; 0 failed**. Tests include known analytic cases, threshold crossing, nearest-grid checks, equilibrium across all 201 grid points per model, JSON replay, corruption rejection, invalid inputs and no-result behavior. No build or package install needed: clone/download the repo and open index.html; service-worker offline navigation needs HTTPS (GitHub Pages) or a local HTTP server, not file://. The already-open page calculates entirely locally either way.
+Open [tests.html](https://mohdsohailbaig786-lab.github.io/farzlab/tests.html) in a browser: expected **82 passed; 0 failed**. Tests include known analytic cases, threshold crossing, nearest-grid checks, equilibrium across all 201 grid points per model, JSON replay, corruption rejection, invalid inputs and no-result behavior. No build or package install needed: clone/download the repo and open index.html; service-worker offline navigation needs HTTPS (GitHub Pages) or a local HTTP server, not file://. The already-open page calculates entirely locally either way.
 
-Files: index.html (UI and SVG rendering); engine.js (model/solver/search/witness); tests.html (browser suite); sw.js (small same-origin offline cache). No runtime dependencies; application source remains small (under 30 KB for index, engine, tests and worker combined). Cache version must be bumped when changing assets.
+Files: index.html (UI and SVG rendering); engine.js (model/solver/search/witness); share.js (offline summary and PNG rendering); tests.html (browser suite); sw.js (small same-origin offline cache). No runtime dependencies; application source remains small (about 42 KB for index, engine, share, tests and worker combined). Cache version must be bumped when changing assets.
 
 ## Deliberately excluded / v1 roadmap
 - No free-text natural-language parser, AI tutor, animations or simulation engine.
-- No dynamics, thermal systems, deformable bodies, cable sag or structural safety certification in this kernel.
+- No drag models, real-fluid property tables, deformable bodies, cable sag or structural safety certification in this kernel.
 - No arbitrary multi-assumption minimum-set search or formal/continuous optimization; only the explicitly coupled beam pair above.
-- v1: more mechanics domains, dynamics and thermo assumption families; additional coupled assumption families; richer parameter editing; interval/error bounds and independently implemented witness checker; independent checker implementations. No Python/SymPy/Z3 or paid APIs are used. None of these future tools are required or implemented here.
+- v1: independently checked dynamics and thermo extensions; additional coupled assumption families; richer parameter editing; interval/error bounds and independently implemented witness checker; independent checker implementations. No Python/SymPy/Z3 or paid APIs are used. None of these future tools are required or implemented here.
+
+## New in v0.3: dynamics and thermodynamic bounds
+
+All six statics shortcuts and the coupled 51×51 beam mode retain their equations, bounds and search. Four new single-parameter models use the same 201-point bounded search, baseline, threshold, steps, JSON/readable export and same-solver replay:
+
+| Shortcut | Physical model / searched range | Shortcut / reference |
+|---|---|---|
+| Small-angle pendulum period | Ideal undamped point bob, massless rod, L=1 m; amplitude 1–150°, baseline 1° | T0=2π√(L/g); reference T=T0/AGM(1,cos(amplitude/2)), 20 iterations, seconds |
+| Ignore rolling rotational energy | Rigid no-slip rolling through h=1 m from rest, sufficient static friction, no dissipation; k=I/(mr²) from 0–1, baseline 0 | √(2gh) / √(2gh/(1+k)), m/s. k=0 is a limiting translational model. |
+| Accept fixed engine efficiency | Two-reservoir cyclic engine, Th=600 K; Tc=240–500 K, baseline 240 K; claim η=0.60 | Claim / Carnot ceiling 1−Tc/Th, dimensionless |
+| Accept fixed refrigerator COP | Two-reservoir work-driven cyclic refrigerator, Tc=270 K; Th=337.5–600 K, baseline 337.5 K; cooling COP claim 4 | Claim / reversed-Carnot ceiling Tc/(Th−Tc), dimensionless |
+
+AGM is a simple convergent numerical evaluation of the complete elliptic integral; no property lookup data. Temperatures are absolute kelvin. Thermal references are UPPER BOUNDS, never actual device predictions. A claim below a bound is not proved feasible; only above-bound claims are impossible within the explicitly two-reservoir cyclic assumptions. Chosen search bounds keep claims at/above their bounds. The usual relative-error expression is a **claim-to-bound discrepancy** for these models, not a measured device error. No real gas or temperature-dependent heat-capacity claims.
+
+New-model residuals are algebraic period, energy or bound identities in their respective units, not statics equilibrium or independent numerical error estimates. Same-solver replay is consistency only, not independent proof. Educational idealized bounded-grid examples; no safety certification.
+
+## Offline share cards
+After any single or coupled counterexample, **Share card** locally renders a self-contained 1080×900 PNG with shortcut name, both answers and units, relative error (claim-to-bound gap for thermo), paired diagrams, limitations and the canonical site URL. Use **Download PNG share card** to save it for WhatsApp or YouTube Community; no auto-post or external service. **Copy summary text** uses the browser clipboard; when denied, an editable selected-text fallback is shown (manual copy may be necessary). All fonts are system fonts. Cards embed only generated vectors and text; no uploaded images, CDN or tracking. PNG rendering and clipboard permissions depend on the browser. Cached index, engine, share and tests support local generation without connectivity.
+
+Additional v0.3 tests cover every new bounded grid and replay, analytic rolling/Carnot values, a known elliptic ratio, fixed-parameter rejection, thermal interpretation, summary validation, SVG structure and actual PNG rendering. Manual acceptance also checks legacy diagrams, downloads, clipboard fallback, narrow screens and service-worker cache. Roadmap: independent witness implementation, rigorously bounded integration/roundoff errors, more explicit coupled families, richer parameter controls, and user-supplied but physically validated heat/work scenarios. Not implemented: drag, real-fluid cycles or independent proof.
