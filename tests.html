@@ -1,4 +1,5 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FarzLab tests</title><style>body{background:#0d1420;color:#e5edf8;font:16px system-ui;max-width:850px;margin:30px auto;padding:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#69e2c2}</style><h1>FarzLab · solver tests</h1><p>No framework. Independent hand-calculated values, equilibrium, replay, grid minimality and rejection checks.</p><button onclick="location.reload()">Run again</button> <a href="index.html">Back to compiler</a><pre id="out" role="status"></pre><script src="engine.js"></script><script>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FarzLab tests</title><style>body{background:#0d1420;color:#e5edf8;font:16px system-ui;max-width:850px;margin:30px auto;padding:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#69e2c2}</style><h1>FarzLab · solver tests</h1><p>No framework. Independent hand-calculated values, equilibrium, replay, grid minimality and rejection checks.</p><button onclick="location.reload()">Run again</button> <a href="index.html">Back to compiler</a><pre id="out" role="status"></pre><script src="engine.js"></script><script src="share.js"></script><script>
+(async()=>{
 let passed=0,failed=0;const out=document.getElementById('out');function test(name,fn){try{if(!fn())throw Error('assertion false');passed++;out.textContent+='PASS '+name+'\n';}catch(e){failed++;out.textContent+='FAIL '+name+': '+e.message+'\n';}}const near=(a,b)=>Math.abs(a-b)<1e-8;const F=FarzLab;
 test('Beam analytical 100 kg: right reaction 588.6 N',()=>near(F.solve('beam',{length:4,loadMass:40,loadX:1,beamMass:100}).c,588.6));
 test('Triangle q=300: right reaction 450 N, shortcut 350 N',()=>{const s=F.solve('triangle',{length:4,pointLoad:100,intensity:300});return near(s.c,450)&&near(s.a,350);});
@@ -25,5 +26,20 @@ test('Combined corrupted witnesses rejected',()=>{const w=F.searchMulti();for(co
 test('Combined unreachable threshold',()=>F.searchMulti({threshold:.999})===null);
 test('Combined controls rejected',()=>{let n=0;for(const o of [{threshold:0},{segments:101},{segments:1.5},{baseline:{beamMass:NaN,intensity:0}},{baseline:{beamMass:0,intensity:1001}}])try{F.searchMulti(o);}catch(e){n++;}return n===5;});
 test('Combined off-grid baseline preserved and deterministic',()=>{const o={baseline:{beamMass:3.3,intensity:11.7},segments:20};const w=F.searchMulti(o);return w.baseline.beamMass===3.3&&JSON.stringify(w)===JSON.stringify(F.searchMulti(o))&&F.verify(w);});
+
+test('Pendulum 90° independent elliptic tabulation ratio',()=>{const s=F.solve('pendulum',{length:1,amplitude:90});return near(s.c/s.a,1.1803405990160962);});
+test('Pendulum near small-angle limit',()=>Math.abs(F.solve('pendulum',{length:1,amplitude:1}).c/F.solve('pendulum',{length:1,amplitude:1}).a-1)<.00002);
+test('Rolling solid disk k=1/2 energy and speed',()=>near(F.solve('rolling',{height:1,inertiaRatio:.5}).c,Math.sqrt(13.08)));
+test('Rolling hoop k=1 speed sqrt(g h)',()=>near(F.solve('rolling',{height:1,inertiaRatio:1}).c,Math.sqrt(9.81)));
+test('Carnot 600/300 K bound one half, claim .6',()=>{const s=F.solve('carnot',{hotK:600,claim:.6,coldK:300});return near(s.a,.6)&&near(s.c,.5);});
+test('Refrigerator 270/540 K bound unity',()=>near(F.solve('refrigerator',{coldK:270,claim:4,hotK:540}).c,1));
+test('Thermal search witnesses exceed bound, never infer actual performance',()=>['carnot','refrigerator'].every(id=>{const w=F.search(id);return w.shortcut>w.correct&&FarzShare.bound(w)&&FarzShare.summary(w).includes('not actual performance');}));
+test('New fixed physical parameters cannot be altered',()=>{let n=0;for(const id of ['pendulum','rolling','carnot','refrigerator']){const m=F.models[id],p={...m.fixed,[m.parameter]:m.base};p[Object.keys(m.fixed)[0]]++;try{F.solve(id,p);}catch(e){n++;}}return n===4;});
+test('Share summary includes answers, units, error and canonical URL',()=>Object.keys(F.models).concat('multi').every(id=>{const w=id==='multi'?F.searchMulti():F.search(id),s=FarzShare.summary(w);return s.includes(w.name)&&s.includes('https://mohdsohailbaig786-lab.github.io/farzlab/')&&s.includes('%')&&s.includes(FarzShare.unit(w));}));
+test('Share rejects corrupt witnesses',()=>{const w=F.search('rolling');w.correct++;try{FarzShare.summary(w);return false;}catch(e){return true;}});
+test('Share SVG is self-contained with two panels',()=>{const w=F.search('pendulum'),s=FarzShare.svg(w,FarzShare.diagram),d=new DOMParser().parseFromString(s,'image/svg+xml');return !d.querySelector('parsererror')&&d.querySelectorAll('svg').length===3&&!d.querySelector('image,script,foreignObject');});
+await Promise.all(['pendulum','rolling','carnot','refrigerator'].map(async id=>{try{const card=await FarzShare.render(F.search(id),FarzShare.diagram);test(id+': share PNG renders',()=>card.canvas.width===1080&&card.canvas.height===900&&card.blob.type==='image/png'&&card.blob.size>1000);}catch(e){test(id+': share PNG renders',()=>{throw e;});}}));
+
 out.textContent+='\n'+passed+' passed; '+failed+' failed';document.title=failed?'FAIL FarzLab tests':'PASS FarzLab tests';window.testResult={passed,failed};
+})();
 </script></html>
