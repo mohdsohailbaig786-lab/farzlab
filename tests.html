@@ -14,5 +14,16 @@ test(id+': out-of-range and NaN rejected',()=>{let count=0;for(const v of [NaN,m
 test('Unreachable threshold returns null',()=>F.search('triangle',{threshold:.9})===null);
 test('Invalid threshold rejected',()=>{try{F.search('beam',{threshold:0});return false;}catch(e){return true;}});
 test('Nonzero baseline uses nearest normalized change',()=>{const w=F.search('beam',{baseline:80});return w.search.distance===0;});
+
+test('Trapezoid slope=6: Q=1600, centroid=2.5, Rb=1000',()=>{const s=F.solve('trapezoid',{length:4,q0:100,slope:6});return near(s.a,800)&&near(s.c,1000);});
+test('Ladder wallMu=1 analytical equilibrium',()=>{const s=F.solve('ladder',{length:4,weight:200,angle:60,wallMu:1});return near(s.c,100/(Math.sqrt(3)+1))&&near(s.residual,0);});
+test('Combined default threshold, two changes and JSON replay',()=>{const w=F.searchMulti();return w&&w.changed.length===2&&w.changed.every(c=>c.to!==c.from)&&w.relativeError>=.2-1e-12&&F.verify(JSON.parse(JSON.stringify(w)));});
+test('Combined analytical B=196.2, Q=200: Rb=281.433333',()=>{const s=F.solveMulti({beamMass:20,intensity:100});return near(s.a,150)&&near(s.c,50+98.1+400/3)&&near(s.residual,0);});
+test('Combined exhaustive nearest-grid check',()=>{const w=F.searchMulti({segments:20});for(let i=1;i<=20;i++)for(let j=1;j<=20;j++){const s=F.solveMulti({beamMass:i*5,intensity:j*50});if(Math.hypot(i/20,j/20)<w.search.distance-1e-12&&F.error(s.a,s.c)>=.2-1e-12)return false;}return true;});
+test('Combined grid equilibrium',()=>{for(let i=0;i<=50;i++)for(let j=0;j<=50;j++)if(Math.abs(F.solveMulti({beamMass:i*2,intensity:j*20}).residual)>1e-8)return false;return true;});
+test('Combined corrupted witnesses rejected',()=>{const w=F.searchMulti();for(const key of ['correct','baseline','changed','search']){const c=JSON.parse(JSON.stringify(w));if(key==='correct')c.correct++;if(key==='baseline')c.baseline.beamMass++;if(key==='changed')c.changed[1].to++;if(key==='search')c.search.distance++;if(F.verify(c))return false;}return true;});
+test('Combined unreachable threshold',()=>F.searchMulti({threshold:.999})===null);
+test('Combined controls rejected',()=>{let n=0;for(const o of [{threshold:0},{segments:101},{segments:1.5},{baseline:{beamMass:NaN,intensity:0}},{baseline:{beamMass:0,intensity:1001}}])try{F.searchMulti(o);}catch(e){n++;}return n===5;});
+test('Combined off-grid baseline preserved and deterministic',()=>{const o={baseline:{beamMass:3.3,intensity:11.7},segments:20};const w=F.searchMulti(o);return w.baseline.beamMass===3.3&&JSON.stringify(w)===JSON.stringify(F.searchMulti(o))&&F.verify(w);});
 out.textContent+='\n'+passed+' passed; '+failed+' failed';document.title=failed?'FAIL FarzLab tests':'PASS FarzLab tests';window.testResult={passed,failed};
 </script></html>
